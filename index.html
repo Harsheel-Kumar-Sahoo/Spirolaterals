@@ -863,21 +863,18 @@
                 const dur = 420 / sp, t0 = performance.now(), go = now => {
                     const t = k0 + (now - t0) / dur, k = Math.floor(t); if (k >= this.n) { this.show(this.n); if (loop) { setTimeout(() => { this.show(0); this.play(sp, cb, loop) }, 1400) } else cb && cb(this.closed); return }
                     this.show(k); const f = t - k, a = this.P[k], b = this.P[k + 1], l = this.ls[k], X = a[0] + (b[0] - a[0]) * f, Y = a[1] + (b[1] - a[1]) * f; l.setAttribute('x2', X); l.setAttribute('y2', Y); this.tt.setAttribute('cx', X); this.tt.setAttribute('cy', Y); this.raf = requestAnimationFrame(go)
-                }; this.raf = requestAnimationFrame(go)
+                };
+                this.raf = requestAnimationFrame(go)
             }
         }
         const base = (rec, over) => Object.assign({ rec, dir: 1, ang: 90, reps: 4, until: true, cols: ['#A23E6E', '#B4C43A'], rule: 'walk', w: 4, theme: 'classic' }, over || {});
         const parse = s => { const m = s.split(':'), r = (m[1] || m[0]).split(',').map(Number); return { l: m[1] ? m[0] : '{' + r.join(', ') + '}', r } };
-        const nm = n => n; const turnTxt = (d) => d > 0 ? 'right' : 'left';
+        const nm = n => n; const turnTxt = d => d > 0 ? 'right' : 'left';
         /* ---------- rewards ---------- */
         const got = new Set();
         function bn(el, c, h) { el.className = 'banner ' + c; el.innerHTML = h }
         function burst() { const fx = $('fx'), cl = ['#3A9BB8', '#F2A900', '#1F7A4D', '#FBF8DC', '#E1F2FA', '#000']; for (let i = 0; i < 36; i++) { const e = document.createElement('i'), a = Math.random() * 6.28, r = 120 + Math.random() * 260; e.style.left = '50%'; e.style.top = '40%'; e.style.background = cl[i % 6]; e.style.setProperty('--x', Math.cos(a) * r + 'px'); e.style.setProperty('--y', Math.sin(a) * r + 'px'); e.style.setProperty('--r', Math.random() * 360 + 'deg'); fx.append(e); setTimeout(() => e.remove(), 1400) } }
-        function award(k, msg) {
-            if (got.has(k)) return; got.add(k);
-            burst();
-            badges(); tasksUI && tasksUI()
-        }
+        function award(k, msg) { if (got.has(k)) return; got.add(k); burst(); badges(); tasksUI && tasksUI() }
         /* ---------- hero loop ---------- */
         const hero = new Cv($('heroCv')); { const R = [[1, 2, 3], [2, 3, 4], [1, 2, 3, 4], [2, 3, 5]]; let i = 0; const run = () => { hero.build(base(R[i % 4], { reps: 4, until: false, w: 5, label: 'Animated Spirolateral' })); hero.show(0); hero.play(1.6, () => setTimeout(() => { i++; run() }, 1600)) }; run() }
         /* ---------- Learn & Play ---------- */
@@ -958,19 +955,22 @@
             function chips() { root.querySelector('#ch' + ch).innerHTML = s.rec.map((d, i) => `<span class="rc"><button data-m="${i}:-1" aria-label="Shorter">−</button><b>${d}</b><button data-m="${i}:1" aria-label="Longer">+</button><button data-r="${i}" aria-label="Remove step">×</button></span>`).join('') }
             function sync() {
                 $$('[data-k]').forEach(b => { if (b.type == 'range' || b.type == 'checkbox') return; b.setAttribute('aria-pressed', String(s[b.dataset.k]) == b.dataset.v) });
-                const t = s.ang == 120 ? '' : ''; root.querySelector('#pg' + ch).innerHTML = `<b>Program</b><br>${s.until ? 'Repeat until you are back at the dot:' : 'Repeat ' + s.reps + ' times:'}<br>${s.rec.map(d => `Walk ${d}, turn ${turnTxt(s.dir)} ${s.ang}°.`).join('<br>')}`; root.querySelector('#cd' + ch).value = code()
+                root.querySelector('#pg' + ch).innerHTML = `<b>Program</b><br>${s.until ? 'Repeat until you are back at the dot:' : 'Repeat ' + s.reps + ' times:'}<br>${s.rec.map(d => `Walk ${d}, turn ${turnTxt(s.dir)} ${s.ang}°.`).join('<br>')}`; root.querySelector('#cd' + ch).value = code()
             }
             function draw() { cv.build(opts()); cv.show(cv.n); sync(); if (ch && window.rdy) check() }
             function play() { cv.build(opts()); cv.show(0); cv.play(s.sp, c => { if (ch) check(); if (c) award('closed') }) }
-            let dl = null; if (window.claude) claude.use('downloads').then(x => dl = x).catch(() => { });
             function exp(f) {
-                const msg = root.querySelector('#sm' + ch); if (!dl) { msg.textContent = 'Saving pictures works when this page is open in Claude.'; return }
+                const msg = root.querySelector('#sm' + ch);
                 cv.build(opts()); cv.show(cv.n); const nm = s.name.trim(), x = new XMLSerializer().serializeToString(cv.el.querySelector('svg')).replace(/<circle class="tt"[^>]*>(<\/circle>)?/, '').replace('<svg ', '<svg width="1200" height="1200" ');
                 const im = new Image(); im.onerror = () => { msg.textContent = 'Could not make the picture.' };
                 im.onload = () => {
                     const c = document.createElement('canvas'); c.width = 1200; c.height = nm ? 1320 : 1200; const g = c.getContext('2d'); g.fillStyle = '#FBF8DC'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, 1200, 1200);
                     if (nm) { g.fillStyle = '#1F3F52'; g.font = '700 64px Gaegu,cursive'; g.textAlign = 'center'; g.fillText(nm, 600, 1265) }
-                    c.toBlob(b => { const fn = (nm.replace(/[^A-Za-z0-9 -]/g, '').trim() || 'my-spirolateral') + '.' + f; dl.save({ filename: fn, data: b }).then(() => { msg.textContent = 'Saved ' + fn }, e => { msg.textContent = e && e.code == 'declined' ? 'Save cancelled.' : 'Could not save the picture.' }) }, f == 'jpg' ? 'image/jpeg' : 'image/png', .92)
+                    c.toBlob(b => {
+                        if (!b) { msg.textContent = 'Could not save the picture.'; return }
+                        const fn = (nm.replace(/[^A-Za-z0-9 -]/g, '').trim() || 'my-spirolateral') + '.' + f, url = URL.createObjectURL(b), a = document.createElement('a');
+                        a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); msg.textContent = 'Saved ' + fn
+                    }, f == 'jpg' ? 'image/jpeg' : 'image/png', .92)
                 };
                 im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x)
             }
